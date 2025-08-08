@@ -1,0 +1,334 @@
+{% extends 'userbase.html' %}
+
+{% block title %}My Profile{% endblock %}
+
+{# Set the active page to be highlighted in the navigation bar. #}
+{% set active_page = 'profile' %}
+
+{% block content %}
+<section class="container py-5">
+    <div class="row">
+        <div class="col-12">
+            <!-- Header -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h1><i class="fas fa-user-tie"></i> My Profile</h1>
+                    <p class="text-muted mb-0">Manage your account and company information</p>
+                </div>
+            </div>
+
+            <!-- Flash Messages -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <div class="row">
+                <!-- Left Column - Profile Photo -->
+                <div class="col-lg-4">
+                    <!-- Profile Photo Section -->
+                    <div class="card mb-4">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="mb-0"><i class="fas fa-camera"></i> Profile Photo</h5>
+                        </div>
+                        <div class="card-body text-center">
+                            <div class="profile-photo-container mb-3">
+                                {% if profile.profile_image %}
+                                    <img src="{{ url_for('uploaded_file', filename=profile.profile_image) }}" 
+                                         alt="Profile Photo" class="profile-photo rounded-circle">
+                                {% else %}
+                                    <div class="profile-photo-placeholder rounded-circle">
+                                        <i class="fas fa-user fa-4x text-muted"></i>
+                                    </div>
+                                {% endif %}
+                            </div>
+                            
+                            <!-- Update Photo Form -->
+                            <form action="{{ url_for('employer_update_photo') }}" method="post" enctype="multipart/form-data" class="mb-2">
+                                <div class="mb-2">
+                                    <input type="file" class="form-control form-control-sm" name="profile_image" 
+                                           accept=".jpg,.jpeg,.png,.gif" required>
+                                </div>
+                                <button type="submit" class="btn btn-primary btn-sm">
+                                    <i class="fas fa-upload"></i> Update Photo
+                                </button>
+                            </form>
+                            
+                            <!-- Remove Photo Form -->
+                            {% if profile.profile_image %}
+                            <form action="{{ url_for('employer_remove_photo') }}" method="post" class="d-inline">
+                                <button type="submit" class="btn btn-outline-danger btn-sm">
+                                    <i class="fas fa-trash"></i> Remove Photo
+                                </button>
+                            </form>
+                            {% endif %}
+                        </div>
+                    </div>
+
+                    <!-- Company Logo Section -->
+                    <div class="card">
+                        <div class="card-header bg-success text-white">
+                            <h5 class="mb-0"><i class="fas fa-building"></i> Company Logo</h5>
+                        </div>
+                        <div class="card-body text-center">
+                            <div class="company-logo-container mb-3">
+                                {% if profile.logo_path %}
+                                    <img src="{{ url_for('uploaded_file', filename=profile.logo_path) }}" 
+                                         alt="Company Logo" class="company-logo">
+                                {% else %}
+                                    <div class="company-logo-placeholder">
+                                        <i class="fas fa-building fa-3x text-muted"></i>
+                                        <p class="text-muted mt-2 mb-0">No logo uploaded</p>
+                                    </div>
+                                {% endif %}
+                            </div>
+                            
+                            <!-- Update Company Logo Form -->
+                            <form action="{{ url_for('employer_update_logo') }}" method="post" enctype="multipart/form-data">
+                                <div class="mb-2">
+                                    <input type="file" class="form-control form-control-sm" name="company_logo" 
+                                           accept=".jpg,.jpeg,.png,.gif" required>
+                                </div>
+                                <button type="submit" class="btn btn-success btn-sm">
+                                    <i class="fas fa-upload"></i> Update Company Logo
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column - Profile Details -->
+                <div class="col-lg-8">
+                    <!-- Profile Details -->
+                    <div class="card">
+                        <div class="card-header bg-primary text-white">
+                            <h5 class="mb-0"><i class="fas fa-user"></i> Profile Details</h5>
+                        </div>
+                        <div class="card-body">
+                            <!-- Username (Read-only) -->
+                            <div class="row mb-3">
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold">Username</label>
+                                    <input type="text" class="form-control" value="{{ profile.username }}" readonly>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold">Email</label>
+                                    <input type="email" class="form-control" value="{{ profile.email }}" readonly>
+                                </div>
+                            </div>
+
+                            <!-- Editable Full Name -->
+                            <div class="row mb-3">
+                                <div class="col-md-8">
+                                    <label class="form-label fw-bold">Full Name</label>
+                                    <input type="text" class="form-control" value="{{ profile.full_name or '' }}" readonly>
+                                </div>
+                                <div class="col-md-4 d-flex align-items-end">
+                                    <a href="?edit=full_name" class="btn btn-outline-primary btn-sm">Edit</a>
+                                </div>
+                            </div>
+                            
+                            {% if request.args.get('edit') == 'full_name' %}
+                            <!-- Edit Full Name Form -->
+                            <div class="row mb-3 bg-light p-3 rounded">
+                                <form method="POST" action="{{ url_for('employer_edit_profile') }}">
+                                    <input type="hidden" name="field" value="full_name">
+                                    <div class="row">
+                                        <div class="col-md-8">
+                                            <label class="form-label fw-bold">Edit Full Name</label>
+                                            <input type="text" class="form-control" name="value" value="{{ profile.full_name or '' }}" required>
+                                        </div>
+                                        <div class="col-md-4 d-flex align-items-end">
+                                            <button type="submit" class="btn btn-success btn-sm me-2">Save</button>
+                                            <a href="{{ url_for('employer_profile') }}" class="btn btn-secondary btn-sm">Cancel</a>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+                            {% endif %}
+
+                            <!-- Editable Company Name -->
+                            <div class="row mb-3">
+                                <div class="col-md-8">
+                                    <label class="form-label fw-bold">Company Name</label>
+                                    <input type="text" class="form-control" value="{{ profile.company_name or '' }}" readonly>
+                                </div>
+                                <div class="col-md-4 d-flex align-items-end">
+                                    <a href="?edit=company_name" class="btn btn-outline-primary btn-sm">Edit</a>
+                                </div>
+                            </div>
+                            
+                            {% if request.args.get('edit') == 'company_name' %}
+                            <!-- Edit Company Name Form -->
+                            <div class="row mb-3 bg-light p-3 rounded">
+                                <form method="POST" action="{{ url_for('employer_edit_profile') }}">
+                                    <input type="hidden" name="field" value="company_name">
+                                    <div class="row">
+                                        <div class="col-md-8">
+                                            <label class="form-label fw-bold">Edit Company Name</label>
+                                            <input type="text" class="form-control" name="value" value="{{ profile.company_name or '' }}" required>
+                                        </div>
+                                        <div class="col-md-4 d-flex align-items-end">
+                                            <button type="submit" class="btn btn-success btn-sm me-2">Save</button>
+                                            <a href="{{ url_for('employer_profile') }}" class="btn btn-secondary btn-sm">Cancel</a>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+                            {% endif %}
+
+                            <!-- Editable Website -->
+                            <div class="row mb-3">
+                                <div class="col-md-8">
+                                    <label class="form-label fw-bold">Website</label>
+                                    <div class="input-group">
+                                        <input type="url" class="form-control" value="{{ profile.website or '' }}" readonly>
+                                        {% if profile.website %}
+                                        <a href="{{ profile.website if profile.website.startswith('http') else 'https://' + profile.website }}" 
+                                           target="_blank" class="btn btn-outline-info btn-sm">
+                                            <i class="fas fa-external-link-alt"></i> Visit
+                                        </a>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <div class="col-md-4 d-flex align-items-end">
+                                    <a href="?edit=website" class="btn btn-outline-primary btn-sm">Edit</a>
+                                </div>
+                            </div>
+                            
+                            {% if request.args.get('edit') == 'website' %}
+                            <!-- Edit Website Form -->
+                            <div class="row mb-3 bg-light p-3 rounded">
+                                <form method="POST" action="{{ url_for('employer_edit_profile') }}">
+                                    <input type="hidden" name="field" value="website">
+                                    <div class="row">
+                                        <div class="col-md-8">
+                                            <label class="form-label fw-bold">Edit Website</label>
+                                            <input type="url" class="form-control" name="value" value="{{ profile.website or '' }}" placeholder="https://www.example.com">
+                                            <div class="form-text">Include http:// or https://</div>
+                                        </div>
+                                        <div class="col-md-4 d-flex align-items-end">
+                                            <button type="submit" class="btn btn-success btn-sm me-2">Save</button>
+                                            <a href="{{ url_for('employer_profile') }}" class="btn btn-secondary btn-sm">Cancel</a>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+                            {% endif %}
+
+                            <!-- Editable Description -->
+                            <div class="row mb-3">
+                                <div class="col-md-8">
+                                    <label class="form-label fw-bold">Company Description</label>
+                                    <textarea class="form-control" rows="3" readonly>{{ profile.company_description or '' }}</textarea>
+                                </div>
+                                <div class="col-md-4 d-flex align-items-end">
+                                    <a href="?edit=company_description" class="btn btn-outline-primary btn-sm">Edit</a>
+                                </div>
+                            </div>
+                            
+                            {% if request.args.get('edit') == 'company_description' %}
+                            <!-- Edit Description Form -->
+                            <div class="row mb-3 bg-light p-3 rounded">
+                                <form method="POST" action="{{ url_for('employer_edit_profile') }}">
+                                    <input type="hidden" name="field" value="company_description">
+                                    <div class="row">
+                                        <div class="col-md-8">
+                                            <label class="form-label fw-bold">Edit Company Description</label>
+                                            <textarea class="form-control" name="value" rows="4" placeholder="Tell us about your company...">{{ profile.company_description or '' }}</textarea>
+                                        </div>
+                                        <div class="col-md-4 d-flex align-items-end">
+                                            <button type="submit" class="btn btn-success btn-sm me-2">Save</button>
+                                            <a href="{{ url_for('employer_profile') }}" class="btn btn-secondary btn-sm">Cancel</a>
+                                        </div>
+                                    </div>
+                                </form>
+                            </div>
+                            {% endif %}
+
+                            <hr class="my-4">
+
+                            <!-- Security Section -->
+                            <div class="row">
+                                <div class="col-md-8">
+                                    <h6 class="mb-2 fw-bold">Password</h6>
+                                    <p class="text-muted mb-0">Keep your account secure by changing your password regularly.</p>
+                                </div>
+                                <div class="col-md-4 d-flex align-items-center">
+                                    <a href="{{ url_for('change_password') }}" class="btn btn-primary">Change Password</a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<style>
+.profile-photo, .profile-photo-placeholder {
+    width: 150px;
+    height: 150px;
+    object-fit: cover;
+    margin: 0 auto;
+}
+
+.profile-photo-placeholder {
+    border: 2px dashed #dee2e6;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #f8f9fa;
+}
+
+.company-logo {
+    max-width: 120px;
+    max-height: 120px;
+    object-fit: contain;
+    border: 1px solid #dee2e6;
+    border-radius: 0.375rem;
+}
+
+.company-logo-placeholder {
+    width: 120px;
+    height: 120px;
+    border: 2px dashed #dee2e6;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto;
+    border-radius: 0.375rem;
+    background-color: #f8f9fa;
+}
+
+.form-label.fw-bold {
+    font-weight: 600;
+    color: #495057;
+}
+
+.card-header h5 {
+    margin-bottom: 0;
+}
+
+.btn {
+    border-radius: 0.375rem;
+}
+
+.form-control:focus {
+    border-color: #0d6efd;
+    box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.25);
+}
+
+.alert {
+    border-radius: 0.5rem;
+}
+</style>
+{% endblock %} 

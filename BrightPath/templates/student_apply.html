@@ -1,0 +1,122 @@
+{% extends 'userbase.html' %}
+
+{% block title %}Apply for Internship{% endblock %}
+
+{# Set the active page to be highlighted in the navigation bar. #}
+{% set active_page = 'internships' %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <h1 class="mb-4">Apply for Internship</h1>
+    
+    <!-- Internship Details Card -->
+    <div class="card mb-4">
+        <div class="card-header bg-primary text-white">
+            <h5 class="mb-0">Internship Details</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <p><strong>Company:</strong> {{ internship.company_name }}</p>
+                    <p><strong>Title:</strong> {{ internship.title }}</p>
+                    <p><strong>Location:</strong> {{ internship.location }}</p>
+                </div>
+                <div class="col-md-6">
+                    <p><strong>Duration:</strong> {{ internship.duration }}</p>
+                    {% if internship.deadline %}
+                    <p><strong>Application Deadline:</strong> {{ internship.deadline.strftime('%B %d, %Y') }}</p>
+                    {% endif %}
+                </div>
+            </div>
+            {% if internship.description %}
+            <div class="row">
+                <div class="col-12">
+                    <p><strong>Description:</strong></p>
+                    <p>{{ internship.description }}</p>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Application Form -->
+    <div class="card">
+        <div class="card-header bg-secondary text-white">
+            <h5 class="mb-0">Your Application</h5>
+        </div>
+        <div class="card-body">
+            <form method="POST" action="{{ url_for('apply_internship', internship_id=internship.internship_id) }}" enctype="multipart/form-data">
+                
+                <!-- Applicant Details (Pre-filled, Read-only) -->
+                <h6 class="mb-3">Applicant Details</h6>
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <label for="full_name" class="form-label">Full Name</label>
+                        <input type="text" class="form-control" id="full_name" value="{{ student.full_name }}" readonly>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="email" class="form-label">Email Address</label>
+                        <input type="email" class="form-control" id="email" value="{{ student.email }}" readonly>
+                    </div>
+                </div>
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <label for="university" class="form-label">University</label>
+                        <input type="text" class="form-control" id="university" value="{{ student.university }}" readonly>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="course" class="form-label">Course</label>
+                        <input type="text" class="form-control" id="course" value="{{ student.course }}" readonly>
+                    </div>
+                </div>
+
+                <!-- Resume Upload -->
+                <h6 class="mb-3">Resume</h6>
+                <div class="mb-4">
+                    {% if student.resume_path %}
+                    <div class="alert alert-info">
+                        <strong>Current Resume:</strong> {{ student.resume_path }}
+                    </div>
+                    {% endif %}
+                    <label for="resume" class="form-label">Upload New Resume (PDF only)</label>
+                    <input type="file" class="form-control" id="resume" name="resume" accept=".pdf">
+                    <div class="form-text">{{ 'Replace your current resume by uploading a new PDF file' if student.resume_path else 'Upload your resume in PDF format' }}</div>
+                </div>
+
+                <!-- Cover Letter -->
+                <h6 class="mb-3">Cover Letter / Additional Notes</h6>
+                <div class="mb-4">
+                    <label for="cover_letter" class="form-label">Cover Letter *</label>
+                    <textarea class="form-control" id="cover_letter" name="cover_letter" rows="8" placeholder="Write your cover letter or additional notes here. Explain why you're interested in this internship and what makes you a good candidate..." required minlength="20"></textarea>
+                    <div class="form-text">
+                        <strong>Required:</strong> This is your opportunity to stand out! Tell the employer why you're the right fit for this internship. 
+                        <em>(Minimum 20 characters)</em>
+                    </div>
+                </div>
+
+                <!-- Submit Buttons -->
+                <div class="text-center">
+                    <button type="submit" class="btn btn-primary btn-lg me-3" onclick="return confirm('Are you sure you want to submit this application?');">
+                        Submit Application
+                    </button>
+                    <a href="{{ url_for('browse_internships') }}" class="btn btn-outline-secondary">
+                        Cancel
+                    </a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

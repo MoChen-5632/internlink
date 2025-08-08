@@ -1,0 +1,108 @@
+{% extends 'userbase.html' %}
+
+{% block title %}{% if session['role'] == 'admin' %}All Application Status{% else %}My Application Status{% endif %}{% endblock %}
+
+{# Set the active page to be highlighted in the navigation bar. #}
+{% set active_page = 'applications' if session['role'] != 'admin' else 'application-status' %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <h1 class="mb-4">{% if session['role'] == 'admin' %}All Application Status{% else %}My Application Status{% endif %}</h1>
+    
+    {% if applications %}
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Internship Title</th>
+                        <th>Company</th>
+                        {% if session['role'] == 'admin' %}
+                        <th>Student</th>
+                        {% endif %}
+                        <th>Cover Letter</th>
+                        <th>Resume</th>
+                        <th>Status</th>
+                        <th>Feedback</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for application in applications %}
+                    <tr>
+                        <td>{{ application.title }}</td>
+                        <td>{{ application.company_name }}</td>
+                        {% if session['role'] == 'admin' %}
+                        <td>
+                            <strong>{{ application.student_name or application.student_username }}</strong>
+                            {% if application.student_name and application.student_username %}
+                                <br><small class="text-muted">{{ application.student_username }}</small>
+                            {% endif %}
+                        </td>
+                        {% endif %}
+                        <td>
+                            {% if application.Coverletter %}
+                                <div style="max-width: 300px; max-height: 120px; overflow-y: auto; white-space: pre-wrap; word-wrap: break-word; font-size: 0.9em; line-height: 1.4;">
+                                    {{ application.Coverletter }}
+                                </div>
+                            {% else %}
+                                <em class="text-muted">No cover letter</em>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if application.app_resume_path %}
+                                <a href="{{ url_for('uploaded_file', filename=application.app_resume_path) }}" target="_blank" class="btn btn-sm btn-outline-primary">
+                                    View Resume
+                                </a>
+                            {% else %}
+                                <em class="text-muted">No resume</em>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if application.status == 'pending' %}
+                                <span class="badge bg-warning">Pending</span>
+                            {% elif application.status == 'accepted' %}
+                                <span class="badge bg-success">Accepted</span>
+                            {% elif application.status == 'rejected' %}
+                                <span class="badge bg-danger">Rejected</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if application.feedback %}
+                                {{ application.feedback }}
+                            {% else %}
+                                <em class="text-muted">No feedback yet</em>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="alert alert-info">
+            {% if session['role'] == 'admin' %}
+            <h4 class="alert-heading">No Applications Found</h4>
+            <p>There are currently no internship applications in the system.</p>
+            <hr>
+            <a href="{{ url_for('admin_browse_internships') }}" class="btn btn-outline-info">Browse All Internships</a>
+            {% else %}
+            <h4 class="alert-heading">No Applications Yet</h4>
+            <p>You haven't applied for any internships yet. Start browsing available internships to find opportunities that match your interests!</p>
+            <hr>
+            <a href="{{ url_for('browse_internships') }}" class="btn btn-outline-info">Browse Internships</a>
+            {% endif %}
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

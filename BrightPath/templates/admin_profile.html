@@ -1,0 +1,159 @@
+{% extends 'userbase.html' %}
+
+{% block title %}Admin Profile{% endblock %}
+
+{# Set the active page to be highlighted in the navigation bar. #}
+{% set active_page = 'profile' %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <div class="row">
+        <!-- Profile Photo Section -->
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0">Profile Photo</h5>
+                </div>
+                <div class="card-body text-center">
+                    {% if profile.profile_image %}
+                        <img src="{{ url_for('uploaded_file', filename=profile.profile_image) }}" 
+                             alt="Profile Photo" 
+                             class="img-fluid rounded-circle mb-3" 
+                             style="width: 150px; height: 150px; object-fit: cover;">
+                    {% else %}
+                        <div class="bg-light rounded-circle mx-auto mb-3 d-flex align-items-center justify-content-center" 
+                             style="width: 150px; height: 150px;">
+                            <i class="bi bi-person-fill text-muted" style="font-size: 4rem;"></i>
+                        </div>
+                    {% endif %}
+                    
+                    <!-- Photo Upload Form -->
+                    <form method="POST" action="{{ url_for('upload_admin_photo') }}" enctype="multipart/form-data" class="mb-2">
+                        <div class="mb-2">
+                            <input type="file" class="form-control form-control-sm" name="photo" accept="image/*" required>
+                        </div>
+                        <button type="submit" class="btn btn-sm btn-primary">Update Photo</button>
+                    </form>
+                    
+                    {% if profile.profile_image %}
+                    <form method="POST" action="{{ url_for('remove_admin_photo') }}" style="display: inline;">
+                        <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Remove profile photo?');">Remove Photo</button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Profile Details Section -->
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-secondary text-white">
+                    <h5 class="mb-0">Profile Details</h5>
+                </div>
+                <div class="card-body">
+                    
+                    <!-- Non-editable Username -->
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label"><strong>Username</strong></label>
+                            <input type="text" class="form-control" value="{{ profile.username }}" readonly>
+                            <div class="form-text">Username cannot be changed</div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label"><strong>Role</strong></label>
+                            <input type="text" class="form-control" value="Administrator" readonly>
+                        </div>
+                    </div>
+
+                    <!-- Editable Full Name -->
+                    <div class="row mb-3">
+                        <div class="col-md-8">
+                            <label class="form-label"><strong>Full Name</strong></label>
+                            <input type="text" class="form-control" value="{{ profile.full_name or 'Not provided' }}" readonly>
+                        </div>
+                        <div class="col-md-4 d-flex align-items-end">
+                            <a href="?edit=full_name" class="btn btn-outline-primary btn-sm">Edit</a>
+                        </div>
+                    </div>
+                    
+                    {% if request.args.get('edit') == 'full_name' %}
+                    <!-- Edit Full Name Form -->
+                    <div class="row mb-3 bg-light p-3 rounded">
+                        <form method="POST" action="{{ url_for('admin_edit_profile') }}">
+                            <input type="hidden" name="field" value="full_name">
+                            <div class="row">
+                                <div class="col-md-8">
+                                    <label class="form-label"><strong>Edit Full Name</strong></label>
+                                    <input type="text" class="form-control" name="value" value="{{ profile.full_name }}" required>
+                                </div>
+                                <div class="col-md-4 d-flex align-items-end">
+                                    <button type="submit" class="btn btn-success btn-sm me-2">Save</button>
+                                    <a href="{{ url_for('admin_profile') }}" class="btn btn-secondary btn-sm">Cancel</a>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                    {% endif %}
+
+                    <!-- Editable Email -->
+                    <div class="row mb-3">
+                        <div class="col-md-8">
+                            <label class="form-label"><strong>Email</strong></label>
+                            <input type="email" class="form-control" value="{{ profile.email }}" readonly>
+                        </div>
+                        <div class="col-md-4 d-flex align-items-end">
+                            <a href="?edit=email" class="btn btn-outline-primary btn-sm">Edit</a>
+                        </div>
+                    </div>
+                    
+                    {% if request.args.get('edit') == 'email' %}
+                    <!-- Edit Email Form -->
+                    <div class="row mb-3 bg-light p-3 rounded">
+                        <form method="POST" action="{{ url_for('admin_edit_profile') }}">
+                            <input type="hidden" name="field" value="email">
+                            <div class="row">
+                                <div class="col-md-8">
+                                    <label class="form-label"><strong>Edit Email</strong></label>
+                                    <input type="email" class="form-control" name="value" value="{{ profile.email }}" required>
+                                </div>
+                                <div class="col-md-4 d-flex align-items-end">
+                                    <button type="submit" class="btn btn-success btn-sm me-2">Save</button>
+                                    <a href="{{ url_for('admin_profile') }}" class="btn btn-secondary btn-sm">Cancel</a>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                    {% endif %}
+
+                    <hr class="my-4">
+
+                    <!-- Security Section -->
+                    <div class="row">
+                        <div class="col-md-8">
+                            <h6 class="mb-2"><strong>Password</strong></h6>
+                            <p class="text-muted mb-0">Keep your account secure by changing your password regularly.</p>
+                        </div>
+                        <div class="col-md-4 d-flex align-items-center">
+                            <a href="{{ url_for('change_password') }}" class="btn btn-primary">Change Password</a>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}

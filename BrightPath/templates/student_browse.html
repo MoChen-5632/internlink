@@ -1,0 +1,125 @@
+{% extends 'userbase.html' %}
+
+{% block title %}Browse Internships{% endblock %}
+
+{# Set the active page to be highlighted in the navigation bar. #}
+{% set active_page = 'internships' %}
+
+{% block content %}
+<div class="container py-4">
+    <!-- Flash Messages -->
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show" role="alert">
+                    {{ message }}
+                    <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <h1 class="mb-4">Browse Internships</h1>
+    
+    <!-- Filter Section -->
+    <div class="card mb-4">
+        <div class="card-body">
+            <h5 class="card-title">Filter Internships</h5>
+            <form method="GET" action="{% if session['role'] == 'admin' %}{{ url_for('admin_browse_internships') }}{% else %}{{ url_for('browse_internships') }}{% endif %}" id="filterForm">
+                <div class="row">
+                    <div class="col-12 col-sm-6 col-lg-4">
+                        <div class="mb-3">
+                            <label for="category" class="form-label">Category</label>
+                            <select class="form-select" name="category" id="category">
+                                <option value="">All Categories</option>
+                                {% for cat in categories %}
+                                    <option value="{{ cat }}" {% if cat == selected_category %}selected{% endif %}>{{ cat.title() }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-12 col-sm-6 col-lg-4">
+                        <div class="mb-3">
+                            <label for="location" class="form-label">Location</label>
+                            <select class="form-select" name="location" id="location">
+                                <option value="">All Locations</option>
+                                {% for loc in locations %}
+                                    <option value="{{ loc }}" {% if loc == selected_location %}selected{% endif %}>{{ loc }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-12 col-sm-6 col-lg-4">
+                        <div class="mb-3">
+                            <label for="duration" class="form-label">Duration</label>
+                            <select class="form-select" name="duration" id="duration">
+                                <option value="">All Durations</option>
+                                {% for dur in durations %}
+                                    <option value="{{ dur }}" {% if dur == selected_duration %}selected{% endif %}>{{ dur }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-12">
+                        <div class="d-grid d-sm-block">
+                            <button type="submit" class="btn btn-primary mb-2 mb-sm-0 me-sm-2">Apply Filters</button>
+                            <a href="{% if session['role'] == 'admin' %}{{ url_for('admin_browse_internships') }}{% else %}{{ url_for('browse_internships') }}{% endif %}" class="btn btn-outline-secondary">Clear Filters</a>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Results Count -->
+    <div class="mb-3">
+        <h5>Available Internships ({{ internships|length }} results)</h5>
+    </div>
+    
+    {% if internships %}
+        <div class="table-responsive">
+            <table class="table table-striped">
+                <thead>
+                    <tr>
+                        <th>Internship Title</th>
+                        <th>Company</th>
+                        <th>Category</th>
+                        <th>Location</th>
+                        <th>Duration</th>
+                        {% if session['role'] != 'admin' %}
+                        <th>Action</th>
+                        {% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for internship in internships %}
+                    <tr>
+                        <td>{{ internship.title }}</td>
+                        <td>{{ internship.company_name }}</td>
+                        <td>{{ internship.category }}</td>
+                        <td>{{ internship.location }}</td>
+                        <td>{{ internship.duration }}</td>
+                        {% if session['role'] != 'admin' %}
+                        <td>
+                            <a href="{{ url_for('apply_form', internship_id=internship.internship_id) }}" class="btn btn-primary btn-sm">
+                                Apply
+                            </a>
+                        </td>
+                        {% endif %}
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="alert alert-info">
+            <h4 class="alert-heading">No Internships Found</h4>
+            <p>No internships match your current filter criteria. Try adjusting your filters or check back later for new opportunities.</p>
+            <hr>
+                                        <a href="{% if session['role'] == 'admin' %}{{ url_for('admin_browse_internships') }}{% else %}{{ url_for('browse_internships') }}{% endif %}" class="btn btn-outline-info">View All Internships</a>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

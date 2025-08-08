@@ -1,0 +1,238 @@
+{% extends 'userbase.html' %}
+
+{% block title %}{{ internship_title }} - Applicants{% endblock %}
+
+{# Set the active page to be highlighted in the navigation bar. #}
+{% set active_page = 'my-internships' %}
+
+{% block content %}
+<section class="container py-5">
+    <div class="row">
+        <div class="col-12">
+            <!-- Header with back button -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h1>{{ internship_title }}</h1>
+                    <nav aria-label="breadcrumb">
+                        <ol class="breadcrumb">
+                            <li class="breadcrumb-item">
+                                <a href="{{ url_for('employer_my_internships') }}">My Internships</a>
+                            </li>
+                            <li class="breadcrumb-item active" aria-current="page">Applicants</li>
+                        </ol>
+                    </nav>
+                    <p class="text-muted mb-0">
+                        <i class="fas fa-building"></i> {{ company_name }}
+                    </p>
+                </div>
+                <a href="{{ url_for('employer_my_internships') }}" class="btn btn-secondary">
+                    <i class="fas fa-arrow-left"></i> Back to My Internships
+                </a>
+            </div>
+
+            <!-- Flash Messages -->
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ 'danger' if category == 'error' else category }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+
+            <!-- Applicants Table -->
+            {% if applications %}
+                <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <h5 class="mb-0">
+                                <i class="fas fa-users"></i> Student Applicants
+                            </h5>
+                            <span class="badge bg-light text-dark">
+                                {{ applications|length }} applicant{% if applications|length != 1 %}s{% endif %}
+                            </span>
+                        </div>
+                    </div>
+                    <div class="card-body p-0">
+                        <div class="table-responsive">
+                            <table class="table table-striped table-hover mb-0">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th>Applicant Full Name</th>
+                                        <th>University</th>
+                                        <th>Course</th>
+                                        <th>Cover Letter</th>
+                                        <th>Resume</th>
+                                        <th>Status</th>
+                                        <th>Feedback</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for application in applications %}
+                                    <tr>
+                                        <td>
+                                            <strong>{{ application.full_name }}</strong>
+                                        </td>
+                                        <td>
+                                            <i class="fas fa-university text-muted"></i> 
+                                            {{ application.university }}
+                                        </td>
+                                        <td>
+                                            <i class="fas fa-graduation-cap text-muted"></i> 
+                                            {{ application.course }}
+                                        </td>
+                                        <td>
+                                            {% if application.Coverletter %}
+                                                <div style="max-width: 300px; max-height: 120px; overflow-y: auto; white-space: pre-wrap; word-wrap: break-word; font-size: 0.9em; line-height: 1.4;">
+                                                    {{ application.Coverletter }}
+                                                </div>
+                                            {% else %}
+                                                <em class="text-muted">No cover letter</em>
+                                            {% endif %}
+                                        </td>
+                                        <td>
+                                            {% if application.app_resume_path %}
+                                                <a href="{{ url_for('uploaded_file', filename=application.app_resume_path) }}" 
+                                                   class="btn btn-outline-primary btn-sm" 
+                                                   target="_blank">
+                                                    <i class="fas fa-file-pdf"></i> View Resume
+                                                </a>
+                                            {% else %}
+                                                <em class="text-muted">No resume</em>
+                                            {% endif %}
+                                        </td>
+                                        <td class="status-cell">
+                                            <div class="mb-2">
+                                                {% if application.status == 'pending' %}
+                                                    <span class="badge bg-warning text-dark">
+                                                        <i class="fas fa-clock"></i> Pending
+                                                    </span>
+                                                {% elif application.status == 'accepted' %}
+                                                    <span class="badge bg-success">
+                                                        <i class="fas fa-check"></i> Accepted
+                                                    </span>
+                                                {% elif application.status == 'rejected' %}
+                                                    <span class="badge bg-danger">
+                                                        <i class="fas fa-times"></i> Rejected
+                                                    </span>
+                                                {% else %}
+                                                    <span class="badge bg-secondary">
+                                                        {{ application.status|title }}
+                                                    </span>
+                                                {% endif %}
+                                            </div>
+                                            
+                                            <!-- Status Update Form -->
+                                            <form action="{{ url_for('employer_update_status') }}" method="post" class="d-inline">
+                                                <input type="hidden" name="internship_id" value="{{ internship_id }}">
+                                                <input type="hidden" name="student_id" value="{{ application.student_id }}">
+                                                <div class="input-group input-group-sm">
+                                                    <select name="status" class="form-select form-select-sm">
+                                                        <option value="pending" {% if application.status == 'pending' %}selected{% endif %}>Pending</option>
+                                                        <option value="accepted" {% if application.status == 'accepted' %}selected{% endif %}>Accepted</option>
+                                                        <option value="rejected" {% if application.status == 'rejected' %}selected{% endif %}>Rejected</option>
+                                                    </select>
+                                                    <button type="submit" class="btn btn-outline-primary btn-sm">
+                                                        <i class="fas fa-save"></i> Update
+                                                    </button>
+                                                </div>
+                                            </form>
+                                        </td>
+                                        <td class="feedback-cell">
+                                            <div class="mb-2">
+                                                {% if application.feedback %}
+                                                    <div style="max-width: 250px; max-height: 100px; overflow-y: auto; font-size: 0.9em; line-height: 1.4;">
+                                                        {{ application.feedback }}
+                                                    </div>
+                                                {% else %}
+                                                    <em class="text-muted">No feedback yet</em>
+                                                {% endif %}
+                                            </div>
+                                            
+                                            <!-- Feedback Update Form -->
+                                            <form action="{{ url_for('employer_update_feedback') }}" method="post">
+                                                <input type="hidden" name="internship_id" value="{{ internship_id }}">
+                                                <input type="hidden" name="student_id" value="{{ application.student_id }}">
+                                                <div class="mb-2">
+                                                    <textarea name="feedback" class="form-control form-control-sm" rows="2" 
+                                                            placeholder="Enter feedback..." style="resize: vertical;">{% if application.feedback %}{{ application.feedback }}{% endif %}</textarea>
+                                                </div>
+                                                <button type="submit" class="btn btn-outline-success btn-sm">
+                                                    <i class="fas fa-save"></i> Update Feedback
+                                                </button>
+                                            </form>
+                                        </td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="card-footer text-muted">
+                        <div class="row">
+                            <div class="col-md-8">
+                                <small>
+                                    <i class="fas fa-info-circle"></i> 
+                                    Applications are listed alphabetically by applicant name
+                                </small>
+                            </div>
+                            <div class="col-md-4 text-md-end">
+                                <small>
+                                    Update status or feedback using the forms in each row.
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            {% else %}
+                <div class="card">
+                    <div class="card-body text-center py-5">
+                        <div class="mb-4">
+                            <i class="fas fa-inbox fa-3x text-muted"></i>
+                        </div>
+                        <h4 class="text-muted">No Applications Yet</h4>
+                        <p class="text-muted">This internship hasn't received any applications yet.</p>
+                        <div class="mt-4">
+                            <small class="text-muted">
+                                Applications will appear here as students apply for this internship.
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</section>
+
+<style>
+.table td {
+    vertical-align: top;
+    padding: 0.75rem 0.5rem;
+}
+
+.badge {
+    font-size: 0.75rem;
+    padding: 0.375rem 0.75rem;
+}
+
+.status-cell, .feedback-cell {
+    min-width: 200px;
+}
+
+.btn-sm {
+    font-size: 0.75rem;
+    padding: 0.25rem 0.5rem;
+}
+
+.form-control-sm, .form-select-sm {
+    font-size: 0.875rem;
+}
+
+.input-group-sm .form-select,
+.input-group-sm .btn {
+    padding: 0.25rem 0.5rem;
+}
+</style>
+{% endblock %} 
